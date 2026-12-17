@@ -70,6 +70,21 @@ preferences:
   # Boost" fares can reach 1.5-2.0.
   chase_cents_per_point: 1.0
 
+live_check:
+  # Before an alert is sent, look up the live price on Google Flights (through
+  # SerpApi) and only send it if the real price is still a deal. Needs the
+  # SERPAPI_KEY secret; without it alerts go out unchecked.
+  enabled: true
+  # SerpApi's free plan allows 250 searches a month; keep some spare for tests.
+  max_checks_per_run: 8
+  max_checks_per_month: 230
+  # A fare whose live price turned out not to be a deal isn't re-checked for
+  # this many days, unless the cached price drops another 3%.
+  recheck_after_days: 3
+  # Past the search budget: true = send alerts unchecked (marked as such),
+  # false = hold them back.
+  send_unchecked_when_over_budget: true
+
 scan:
   # Also scan every destination from your airports for 35%+ deals.
   anywhere_scan: true

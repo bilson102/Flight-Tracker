@@ -42,6 +42,7 @@ Everything is free: GitHub Actions runs it, Travelpayouts supplies the fares, nt
 |---|---|---|
 | `TRAVELPAYOUTS_TOKEN` | the token from step 1 | ✅ |
 | `NTFY_TOPIC` | your topic name from step 2 | ✅ for push |
+| `SERPAPI_KEY` | your key from serpapi.com (see *Live price check* below) | recommended |
 | `SMTP_HOST` | `smtp.gmail.com` | email only |
 | `SMTP_PORT` | `465` | email only |
 | `SMTP_USER` | your Gmail address | email only |
@@ -55,6 +56,13 @@ After that it runs every 6 hours by itself. Each run takes about 5–10 minutes 
 > **Expect a quiet first few days.** A "drop" needs a previous price to compare against, and "normal price" needs at least 6 observations per destination. Most alerts start after 1–3 days. The run log shows the current cheapest fare to each destination, so you can confirm it's working.
 
 ---
+
+## Live price check (recommended)
+The free fare data is a few days old, so a fare can be gone by the time you look. With a **SerpApi** key, the tracker looks up the **live Google Flights price** for every possible alert before sending it:
+- If the live price is still a deal, the alert goes out showing the live price, marked **✅ live price**.
+- If it isn't, the alert is skipped, and that fare isn't re-checked for 3 days.
+
+Setup: sign up free at **serpapi.com**, copy your API key from the dashboard, and add it as the `SERPAPI_KEY` secret. The free plan allows 250 searches a month, and the tracker uses at most 230 (8 per run). Run the workflow with **"Only send a test notification"** ticked to confirm the key works: the test message includes a live price.
 
 ## Customizing — edit `config.yaml`
 - **Airports:** add or remove origins (e.g. `IND`, `ORD`) or destination airports (e.g. `CTS` Sapporo, `ZQN` Queenstown).
@@ -74,6 +82,6 @@ TRAVELPAYOUTS_TOKEN=xxx python tracker.py --dry-run   # live scan, prints alerts
 ```
 
 ## Limitations
-- **Fares are cached, not live.** Travelpayouts builds its prices from searches people ran in the last few days, so a fare can be gone or slightly different when you click. Always confirm on Google Flights or United. Smaller airports such as CAK and DAY have fewer cached fares than DTW or PIT.
+- **The fare scan uses cached prices.** Travelpayouts builds its prices from searches people ran in the last few days. The live price check (above) filters out stale fares before alerting; without it, always confirm on Google Flights or United. Smaller airports such as CAK and DAY have fewer cached fares than DTW, PIT or ORD.
 - **No award-seat tracking.** It finds cheap *cash* fares, which you can pay for with Chase points through the Chase travel portal. It can't see United saver-award seats (booked with miles); check those on united.com.
 - GitHub turns off scheduled workflows in a repo with no activity for 60 days. The tracker commits fare history on every run, which counts as activity, so it should keep running.

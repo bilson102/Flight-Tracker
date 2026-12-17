@@ -122,6 +122,76 @@ class T(unittest.TestCase):
             tracker.HISTORY_PATH.unlink(missing_ok=True)
             tracker.HISTORY_PATH = orig
 
+    # ── live price check ──
+    def _alert(self, kind="deal", cached=450, ref=800, key="a|LIS|2027-03"):
+        o = tracker.to_offer(fare("PIT", "LIS", cached, airline="TP"), "PIT")
+        return tracker.Alert(kind, key, "✈️ LIS", o, ref, (ref - cached) / ref * 100, "normal price")
+
+    def _hist(self):
+        return {"series": {}, "alerts": {}, "live_rejected": {}, "serpapi_used": {}}
+
+    def test_parse_serpapi(self):
+        body = {"best_flights": [{"price": 610, "flights": [{"airline": "Icelandair"}]}],
+                "other_flights": [{"price": 599, "flights": [{"airline": "United"}, {"airline": "Icelandair"}]},
+                                  {"flights": []}],
+                "price_insights": {"price_level": "low", "typical_price_range": [650, 900]},
+                "search_metadata": {"google_flights_url": "https://g/x"}}
+        q = tracker.parse_serpapi(body)
+        self.assertEqual((q.price, q.airlines, q.stops, q.level, q.url),
+                         (599.0, "United, Icelandair", 1, "low", "https://g/x"))
+        self.assertIsNone(tracker.parse_serpapi(
+            {"error": "Google Flights hasn't returned any results for this query."}).price)
+
+    def test_live_check_keeps_real_deal_and_uses_live_price(self):
+        hist = self._hist()
+        live = lambda o, k: tracker.LiveQuote(price=480, airlines="TAP Air Portugal", stops=1, url="https://g/live")
+        out = tracker.live_check(CFG, hist, [self._alert()], "key", live_fn=live)
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].checked)
+        self.assertAlmostEqual(out[0].pct, 40.0)
+        title, body = tracker.build_message(out, CFG)
+        self.assertIn("$480", title)
+        self.assertIn("✅ live price", body)
+        self.assertIn("https://g/live", body)
+        self.assertEqual(hist["serpapi_used"][tracker.now().strftime("%Y-%m")], 1)
+
+    def test_live_check_drops_stale_fare_and_does_not_recheck(self):
+        hist = self._hist()
+        calls = []
+        live = lambda o, k: calls.append(1) or tracker.LiveQuote(price=760, level="typical")
+        self.assertEqual(tracker.live_check(CFG, hist, [self._alert()], "key", live_fn=live), [])
+        self.assertIn("a|LIS|2027-03", hist["live_rejected"])
+        # Next run, same stale cached fare: skipped without spending a search.
+        self.assertEqual(tracker.live_check(CFG, hist, [self._alert()], "key", live_fn=live), [])
+        self.assertEqual(len(calls), 1)
+        # Cached fare drops another 10%: checked again.
+        tracker.live_check(CFG, hist, [self._alert(cached=400)], "key", live_fn=live)
+        self.assertEqual(len(calls), 2)
+
+    def test_live_check_google_low_passes(self):
+        live = lambda o, k: tracker.LiveQuote(price=700, level="low", typical=[800, 1100])
+        out = tracker.live_check(CFG, self._hist(), [self._alert()], "key", live_fn=live)
+        self.assertEqual(out[0].kind, "google-low")
+        _, body = tracker.build_message(out, CFG)
+        self.assertIn("rates this price LOW (typical $800–$1,100)", body)
+
+    def test_live_check_errors_and_budget_send_unchecked(self):
+        def boom(o, k):
+            raise RuntimeError("timeout")
+        out = tracker.live_check(CFG, self._hist(), [self._alert()], "key", live_fn=boom)
+        self.assertEqual(len(out), 1)
+        self.assertFalse(out[0].checked)
+        self.assertIn("not live-checked", tracker.build_message(out, CFG)[1])
+        hist = self._hist()
+        hist["serpapi_used"][tracker.now().strftime("%Y-%m")] = 230
+        out = tracker.live_check(CFG, hist, [self._alert()], "key",
+                                 live_fn=lambda o, k: self.fail("over budget"))
+        self.assertFalse(out[0].checked)
+
+    def test_no_key_means_no_check(self):
+        al = [self._alert()]
+        self.assertIs(tracker.live_check(CFG, self._hist(), al, None), al)
+
 
 if __name__ == "__main__":
     unittest.main()

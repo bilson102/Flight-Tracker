@@ -2,11 +2,17 @@ name: Flight price tracker
 
 on:
   schedule:
+    # Every 6 hours (UTC). The fare data refreshes a few times a day, so more often adds little.
     - cron: "23 */6 * * *"
-  workflow_dispatch:
+  workflow_dispatch:   # adds a "Run workflow" button on the Actions tab
+    inputs:
+      test_notify:
+        description: "Only send a test notification (no fare check)"
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: write      # lets the job commit data/history.json
 
 concurrency:
   group: flight-tracker
@@ -32,9 +38,15 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
-        run: python tracker.py
+        run: |
+          if [ "${{ inputs.test_notify }}" = "true" ]; then
+            python tracker.py --test-notify
+          else
+            python tracker.py
+          fi
 
       - name: Save price history
+        if: ${{ inputs.test_notify != true }}
         run: |
           git config user.name "flight-tracker-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

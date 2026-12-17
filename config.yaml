@@ -5,9 +5,10 @@
 
 # Home airports. CMH Columbus, CLE Cleveland, CAK Akron-Canton,
 # CVG Cincinnati, DAY Dayton, plus two bigger "nearby" airports
-# (PIT Pittsburgh ~2h from Akron/Cleveland, DTW Detroit ~2.5-3h).
+# (PIT Pittsburgh ~2h from Akron/Cleveland, DTW Detroit ~2.5-3h,
+# ORD Chicago O'Hare: United hub, ~5-6h drive or a short connecting flight).
 # Delete any you would not actually drive to.
-origins: [CMH, CLE, CAK, CVG, DAY, PIT, DTW]
+origins: [CMH, CLE, CAK, CVG, DAY, PIT, DTW, ORD]
 
 # Only departures in this window are considered.
 travel_window:

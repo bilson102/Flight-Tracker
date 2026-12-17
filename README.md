@@ -1,6 +1,6 @@
 # ✈️ Cheap Flight Tracker — Ohio → the world (2027)
 
-Checks fares every 6 hours from **CMH, CLE, CAK, CVG, DAY, PIT and DTW** and pushes an alert to your phone when:
+Checks fares every 6 hours from **CMH, CLE, CAK, CVG, DAY, PIT, DTW and ORD (Chicago)** and pushes an alert to your phone when:
 
 | Rule | Applies to |
 |---|---|

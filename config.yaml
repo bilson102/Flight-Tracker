@@ -1,0 +1,76 @@
+# ─────────────────────────────────────────────────────────────
+#  Cheap-flight tracker settings. Edit freely; the next run
+#  picks up any change.
+# ─────────────────────────────────────────────────────────────
+
+# Home airports. CMH Columbus, CLE Cleveland, CAK Akron-Canton,
+# CVG Cincinnati, DAY Dayton, plus two bigger "nearby" airports
+# (PIT Pittsburgh ~2h from Akron/Cleveland, DTW Detroit ~2.5-3h).
+# Delete any you would not actually drive to.
+origins: [CMH, CLE, CAK, CVG, DAY, PIT, DTW]
+
+# Only departures in this window are considered.
+travel_window:
+  start: 2027-01-01
+  end: 2027-12-31
+
+# Trip length in days, departure to return. 18 max fits in 20 PTO days.
+trip_days:
+  min: 5
+  max: 18
+
+# Destinations you specifically care about. City codes cover every
+# airport in that city: TYO = Narita + Haneda, OSA = Kansai,
+# BJS = Capital + Daxing.
+destinations:
+  - name: Switzerland
+    emoji: "🇨🇭"
+    airports: [ZRH, GVA, BSL]
+  - name: Iceland
+    emoji: "🇮🇸"
+    airports: [KEF]
+  - name: Japan
+    emoji: "🇯🇵"
+    airports: [TYO, OSA]
+  - name: Australia
+    emoji: "🇦🇺"
+    airports: [SYD, MEL, BNE]
+  - name: New Zealand
+    emoji: "🇳🇿"
+    airports: [AKL, CHC, ZQN]
+  - name: Beijing
+    emoji: "🇨🇳"
+    airports: [BJS]
+
+alerts:
+  # Watched destinations: alert when the cheapest fare for a departure
+  # month drops this much (%) below its recent price.
+  watched_drop_pct: 10
+  # Any destination, watched or not: alert when a fare is this much (%)
+  # below that destination's normal price (median of recent observations).
+  below_normal_pct: 35
+  # How many days of history make up "normal".
+  baseline_days: 60
+  # Observations needed before a destination has a trusted "normal".
+  min_baseline_samples: 6
+  # Ignore cheap-anywhere deals whose normal price is under this
+  # (skips noise like $89 to Chicago going to $55).
+  min_normal_price: 250
+  # Don't re-send the same alert within this many days unless the price
+  # drops at least another 3%.
+  realert_cooldown_days: 7
+
+preferences:
+  # Fares on these airlines get a ★ in alerts.
+  preferred_airlines: [UA]
+  # Used to estimate the Chase Ultimate Rewards points a fare costs in the
+  # Chase travel portal. 1.0 is the base rate. Points earned before Oct 2025
+  # on Sapphire Reserve/Preferred keep 1.5/1.25 until Oct 2027, and "Points
+  # Boost" fares can reach 1.5-2.0.
+  chase_cents_per_point: 1.0
+
+scan:
+  # Also scan every destination from your airports for 35%+ deals.
+  anywhere_scan: true
+  # Pause between API calls, in seconds.
+  request_delay_seconds: 0.2
